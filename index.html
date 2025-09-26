@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+    <html lang="pt-br">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Mapa do Mundo de RPG</title>
+
+        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+        
+        <style>
+        
+            html, body {
+                height: 100%;
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                overflow: hidden;
+                box-sizing: border-box;
+
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                background-color: #222;
+                color: #eee;
+            }
+
+            #mapa {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 1;
+                background-color: #000;
+            }
+
+            .leaflet-container {
+                width: 100% !important;
+                height: 100% !important;
+            }
+            .leaflet-pane.leaflet-map-pane,
+            .leaflet-image-layer {
+                width: 100%;
+                height: 100%;
+            }
+            
+
+            .overlay-container {
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 10;
+                display: flex;
+                flex-direction: column;
+                pointer-events: none;
+            }
+
+            h1, .controles-mapa, .controles-dinamicos, .controles-tempo, .filter-section, #chat-panel {
+                pointer-events: auto;
+            }
+
+            h1 {
+                text-align: center;
+                padding: 20px 0;
+                margin: 0;
+                background-color: rgba(51, 51, 51, 0.9);
+                border-bottom: 2px solid #555;
+                color: #fff;
+                font-size: 2.2em;
+            }
+
+            .controles-mapa, .controles-dinamicos, .controles-tempo, .filter-section {
+                background-color: rgba(68, 68, 68, 0.9);
+                border: 1px solid #666;
+                border-radius: 8px;
+                padding: 10px;
+                margin: 10px auto;
+                width: fit-content;
+                box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 15px;
+            }
+            .controles-mapa {
+                margin-top: 10px;
+            }
+            .controles-tempo {
+                margin-bottom: 10px;
+            }
+
+            .controles-mapa label, .controles-dinamicos label, .controles-tempo label, .filter-section label {
+                color: #ddd;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                white-space: nowrap;
+            }
+            .controles-mapa input[type="checkbox"], .filter-section input[type="checkbox"] {
+                margin-right: 8px;
+                transform: scale(1.2);
+                accent-color: #88c0d0;
+            }
+
+            .controles-dinamicos input[type="text"],
+            .controles-dinamicos select {
+                padding: 8px;
+                border-radius: 5px;
+                border: 1px solid #666;
+                background-color: #555;
+                color: #eee;
+                margin-right: 10px;
+                font-size: 0.9em;
+                outline: none;
+            }
+            .controles-dinamicos input[type="text"]:focus,
+            .controles-dinamicos select:focus {
+                border-color: #88c0d0;
+            }
+
+            .controles-dinamicos button, .controles-tempo button {
+                padding: 8px 15px;
+                border-radius: 5px;
+                border: none;
+                background-color: #88c0d0;
+                color: #333;
+                cursor: pointer;
+                font-weight: bold;
+                transition: background-color 0.2s;
+            }
+            .controles-dinamicos button:hover, .controles-tempo button:hover {
+                background-color: #b48ead;
+            }
+            .remover-marcador-btn {
+                background-color: #bf616a;
+                color: white;
+                border: none;
+                padding: 5px 10px;
+                border-radius: 4px;
+                cursor: pointer;
+                margin-top: 5px;
+                font-size: 0.8em;
+                display: block;
+                width: fit-content;
+            }
+            .remover-marcador-btn:hover {
+                background-color: #d08770;
+            }
+
+            #chat-panel {
+                position: absolute;
+                bottom: 20px;
+                left: 20px;
+                width: 300px;
+                height: 250px;
+                background-color: rgba(0, 0, 0, 0.7);
+                border-radius: 8px;
+                box-shadow: 0 0 15px rgba(0, 0, 0, 0.6);
+                padding: 10px;
+                display: flex;
+                flex-direction: column;
+                z-index: 1000;
+                overflow: hidden;
+                pointer-events: auto;
+            }
+            #chat-messages {
+                flex-grow: 1;
+                overflow-y: auto;
+                color: #e0e0e0;
+                font-size: 0.85em;
+                padding-right: 5px;
+                scrollbar-width: thin;
+                scrollbar-color: #88c0d0 #555;
+            }
+            #chat-messages::-webkit-scrollbar {
+                width: 8px;
+            }
+            #chat-messages::-webkit-scrollbar-track {
+                background: #555;
+                border-radius: 10px;
+            }
+            #chat-messages::-webkit-scrollbar-thumb {
+                background-color: #88c0d0;
+                border-radius: 10px;
+                border: 2px solid #555;
+            }
+            #chat-messages p {
+                margin: 3px 0;
+                line-height: 1.3;
+            }
+            #chat-messages .chat-message-time {
+                font-size: 0.75em;
+                color: #a0a0a0;
+                margin-right: 5px;
+            }
+            #chat-messages .chat-message-event {
+                color: #88c0d0;
+                font-weight: bold;
+            }
+
+            .filter-section {
+                margin-top: 10px;
+                border: 1px solid #666;
+                border-radius: 8px;
+                background-color: rgba(68, 68, 68, 0.9);
+                box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+                padding: 10px 20px;
+                pointer-events: auto;
+                text-align: left;
+            }
+            .filter-section h3 {
+                margin-top: 0;
+                color: #fff;
+                text-align: center;
+                margin-bottom: 10px;
+            }
+            .filter-section label {
+                display: block;
+                margin-bottom: 5px;
+            }
+        </style>
+    </head>
+    <body>
+
+        <div id="mapa"></div> <div class="overlay-container">
+            <h1>🌎 Mapa do Mundo de RPG: Crônicas de Eldoria ⚔️</h1>
+            
+            <div class="controles-mapa filter-tipo">
+                <label><input type="checkbox" id="filtroEventos" value="Evento" checked> Eventos</label>
+                <label><input type="checkbox" id="filtroMonstros" value="Monstro/Perigo" checked> Monstros/Perigos</label>
+                <label><input type="checkbox" id="filtroConflitos" value="Conflito" checked> Conflitos</label>
+                <label><input type="checkbox" id="filtroCidades" value="Cidade/Local" checked> Cidades/Locais</label>
+                <label><input type="checkbox" id="filtroMisterios" value="Local Misterioso" checked> Mistérios</label>
+                <label><input type="checkbox" id="filtroViloes" value="Vilão" checked> Vilões</label>
+            </div>
+
+            <div class="filter-section filter-setor">
+                <h3>Filtrar por Setor</h3>
+                <label><input type="checkbox" id="filtrar-setor-terra" value="Terra" checked> Terra</label>
+                <label><input type="checkbox" id="filtrar-setor-mar" value="Mar" checked> Mar</label>
+                <label><input type="checkbox" id="filtrar-setor-ar" value="Ar" checked> Ar</label>
+                <label><input type="checkbox" id="filtrar-setor-subterraneo" value="Subterrâneo" checked> Subterrâneo</label>
+                <label><input type="checkbox" id="filtrar-setor-global" value="Global" checked> Global</label>
+            </div>
+
+            <div class="controles-dinamicos">
+                <label>Lat: <input type="text" id="novaLat" placeholder="-20.5"></label>
+                <label>Lng: <input type="text" id="novaLng" placeholder="10.8"></label>
+                <label>Nome: <input type="text" id="novoNome" placeholder="Novo Evento"></label>
+                <label>Tipo: 
+                    <select id="novoTipo">
+                        <option value="Evento">Evento</option>
+                        <option value="Monstro/Perigo">Monstro/Perigo</option>
+                        <option value="Conflito">Conflito</option>
+                        <option value="Cidade/Local">Cidade/Local</option>
+                        <option value="Local Misterioso">Mistério</option>
+                        <option value="Vilão">Vilão</option>
+                    </select>
+                </label>
+                <label>Setor: 
+                    <select id="novoSetor">
+                        <option value="Terra">Terra</option>
+                        <option value="Mar">Mar</option>
+                        <option value="Ar">Ar</option>
+                        <option value="Subterrâneo">Subterrâneo</option>
+                        <option value="Global">Global</option>
+                    </select>
+                </label>
+                <button id="adicionarMarcadorBtn">Adicionar Marcador</button>
+                <button id="removerUltimoBtn">Remover Último</button>
+            </div>
+
+            <div id="chat-panel">
+                <h4>Notícias do Mundo</h4>
+                <div id="chat-messages"></div>
+            </div>
+
+            <div class="controles-tempo">
+                <label>Dia Atual: <span id="displayDiaAtual">1</span></label>
+                <button id="avancarDiaBtn">Avançar 1 Dia</button>
+                <button id="avancarSemanaBtn">Avançar 1 Semana</button>
+                <button id="avancarMesBtn">Avançar 1 Mês</button>
+                <button id="reiniciarTempoBtn">Reiniciar Tempo</button>
+            </div>
+        </div>
+
+
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+        <script type="module" src="data/mapData.js"></script>
+        <script type="module" src="js/mapInitializer.js"></script>
+        <script type="module" src="js/markerManager.js"></script>
+        <script type="module" src="js/timeAndChat.js"></script>
+        <script type="module" src="js/main.js"></script>
+
+    </body>
+    </html>
